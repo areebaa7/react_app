@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: landing-page-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: landing_page_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - landing-page-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: landing-page-backend
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: landing_page_db
+      JWT_SECRET: your-super-secret-jwt-key
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - landing-page-network
+
+  frontend:
+    build: ./frontend
+    container_name: landing-page-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - landing-page-network
+
+networks:
+  landing-page-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
